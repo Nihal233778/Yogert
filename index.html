@@ -210,20 +210,20 @@
 <body>
     <h1>🧪 tads Publisher Sandbox</h1>
     <div class="subtitle">
-        📋 Dashboard widgets: <strong>#9642 (Personal blog)</strong> | <strong>#9643(Personal blog1)</strong> — TGB / Fullscreen ready
+        📋 Dashboard widgets: <strong>#13509 (Personal blog)</strong> | <strong>#13510(Personal blog1)</strong> — TGB / Fullscreen ready
     </div>
 
     <div id="debugContainer" class="debug-box hidden"></div>
 
     <div class="quick-select">
-        <div class="widget-btn" data-widget="13287" data-name="Personal blog">📰 #13287- Personal blog</div>
-        <div class="widget-btn" data-widget="13288" data-name="Personal blog1">✍️ #13288-Personal blog1</div>
+        <div class="widget-btn" data-widget="13509" data-name="Personal blog">📰 #13509-Personal blog</div>
+        <div class="widget-btn" data-widget="13510" data-name="Personal blog1">✍️ #13510-Personal blog1</div>
     </div>
 
     <form id="adForm">
         <div class="form-group">
             <label for="widgetId">🆔 Widget ID *</label>
-            <input type="text" id="widgetId" name="widgetId" required value="13287"placeholder="13287or13288">
+            <input type="text" id="widgetId" name="widgetId" required value="13509"placeholder="13509or13510">
         </div>
 
         <div class="form-group">
@@ -249,7 +249,7 @@
 
         <div class="form-group">
             <label for="description">📝 Description</label>
-            <textarea id="description" name="description">Blog widget from tads dashboard — #13287(Personal blog)</textarea>
+            <textarea id="description" name="description">Blog widget from tads dashboard — #13509-(Personal blog)</textarea>
         </div>
 
         <button type="submit" id="submitBtn">🚀 Load Ad</button>
@@ -258,7 +258,10 @@
     <div id="adSection" class="hidden">
         <h2 style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             🎯 Ad Preview 
-            <span id="activeWidgetBadge" class="widget-badge">#13287</span>
+            <span id="activeWidgetBadge" class="widget-badge">#13509
+            
+            
+            </span>
         </h2>
         <div id="staticAdContainer"></div>
         <button id="fullscreenTrigger" class="hidden">✨ Show Fullscreen Ad</button>
@@ -325,7 +328,7 @@
 
             // State
             let currentAdController = null;
-            let currentWidgetId = '13287';
+            let currentWidgetId = '13509';
             let noAdsHandled = false;
 
             // ---------- UI Helpers ----------
@@ -518,8 +521,8 @@
                     if (wid) {
                         widgetIdInput.value = wid;
                         nameInput.value = wName || '';
-                        if (wid === '13287') descInput.value = 'Blog widget from dashboard #12694 — Personal blog (TGB)';
-                        else if (wid === '13288') descInput.value = 'Blog widget from dashboard #12695- Personal blog1 (TGB)';
+                        if (wid === '13509') descInput.value = 'Blog widget from dashboard #13509— Personal blog (TGB)';
+                        else if (wid === '13510') descInput.value = 'Blog widget from dashboard #13510- Personal blog1 (TGB)';
                         setActiveWidgetUI(wid);
                         showMessage('success', `Selected ${wName} (#${wid})`);
                         resetAdUI();   // clear previous ad preview
@@ -547,8 +550,8 @@
             });
 
             // initial default
-            setActiveWidgetUI('13287');
-            widgetIdInput.value = '13288';
+            setActiveWidgetUI('13509');
+            widgetIdInput.value = '13510';
             nameInput.value = 'Personal blog';
             descInput.value = 'Blog widget from dashboard #9642— Personal blog (TGB)';
 
