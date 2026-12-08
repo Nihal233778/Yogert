@@ -1,18 +1,16 @@
-
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>tads Publisher TMA · Personal blog widgets</title>
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?61"></script>
     <!-- tads widget (must be loaded before usage) -->
     <script src="https://w.tads.me/widget.js"></script>
- <!eruda>
-     <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
- <!install eruda>
-  <script>eruda.init();</script>
+    <!-- Eruda debugger (remove in production) -->
+    <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+    <script>eruda.init();</script>
     <style>
         * {
             box-sizing: border-box;
@@ -210,20 +208,20 @@
 <body>
     <h1>🧪 tads Publisher Sandbox</h1>
     <div class="subtitle">
-        📋 Dashboard widgets: <strong>#13509 (Personal blog)</strong> | <strong>#13510(Personal blog1)</strong> — TGB / Fullscreen ready
+        📋 Dashboard widgets: <strong>#13509 (Personal blog)</strong> | <strong>#13510 (Personal blog1)</strong> — TGB / Fullscreen ready
     </div>
 
     <div id="debugContainer" class="debug-box hidden"></div>
 
     <div class="quick-select">
-        <div class="widget-btn" data-widget="13509" data-name="Personal blog">📰 #13509-Personal blog</div>
-        <div class="widget-btn" data-widget="13510" data-name="Personal blog1">✍️ #13510-Personal blog1</div>
+        <div class="widget-btn" data-widget="13509" data-name="Personal blog">📰 #13509 - Personal blog</div>
+        <div class="widget-btn" data-widget="13510" data-name="Personal blog1">✍️ #13510 - Personal blog1</div>
     </div>
 
     <form id="adForm">
         <div class="form-group">
             <label for="widgetId">🆔 Widget ID *</label>
-            <input type="text" id="widgetId" name="widgetId" required value="13509"placeholder="13509or13510">
+            <input type="text" id="widgetId" name="widgetId" required value="13509" placeholder="13509 or 13510">
         </div>
 
         <div class="form-group">
@@ -249,7 +247,7 @@
 
         <div class="form-group">
             <label for="description">📝 Description</label>
-            <textarea id="description" name="description">Blog widget from tads dashboard — #13509-(Personal blog)</textarea>
+            <textarea id="description" name="description">Blog widget from tads dashboard — #13509 (Personal blog)</textarea>
         </div>
 
         <button type="submit" id="submitBtn">🚀 Load Ad</button>
@@ -257,11 +255,8 @@
 
     <div id="adSection" class="hidden">
         <h2 style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            🎯 Ad Preview 
-            <span id="activeWidgetBadge" class="widget-badge">#13277
-            
-            
-            </span>
+            🎯 Ad Preview
+            <span id="activeWidgetBadge" class="widget-badge">#13509</span>
         </h2>
         <div id="staticAdContainer"></div>
         <button id="fullscreenTrigger" class="hidden">✨ Show Fullscreen Ad</button>
@@ -271,7 +266,7 @@
 
     <script>
         (function() {
-            // catch unhandled rejections to avoid silent crashes
+            // Catch unhandled rejections to avoid silent crashes
             window.addEventListener('unhandledrejection', function(event) {
                 console.error('[TADS] Unhandled promise rejection:', event.reason);
             });
@@ -280,21 +275,27 @@
             function debugLog(...args) {
                 console.log('[TADS-TEST]', ...args);
                 const debugDiv = document.getElementById('debugContainer');
-                if (debugDiv) {
-                    debugDiv.classList.remove('hidden');
-                    const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
-                    const line = args.map(arg => {
-                        try {
-                            if (arg === null) return 'null';
-                            if (arg === undefined) return 'undefined';
-                            if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
-                            if (typeof arg === 'object') return JSON.stringify(arg);
-                            return String(arg);
-                        } catch(e) { return '[unserializable]'; }
-                    }).join(' ');
-                    debugDiv.innerHTML += `[${timestamp}] ${line}\n`;
-                    debugDiv.scrollTop = debugDiv.scrollHeight;
-                }
+                if (!debugDiv) return;
+                debugDiv.classList.remove('hidden');
+                const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+                const line = args.map(arg => {
+                    try {
+                        if (arg === null) return 'null';
+                        if (arg === undefined) return 'undefined';
+                        if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
+                        if (typeof arg === 'object') return JSON.stringify(arg);
+                        return String(arg);
+                    } catch (e) { return '[unserializable]'; }
+                }).join(' ');
+                // Use textContent-safe append (avoid innerHTML re-parse / injection)
+                const node = document.createTextNode(`[${timestamp}] ${line}\n`);
+                const pre = document.createElement('pre');
+                pre.style.margin = '0';
+                pre.style.font = 'inherit';
+                pre.style.whiteSpace = 'pre-wrap';
+                pre.appendChild(node);
+                debugDiv.appendChild(pre);
+                debugDiv.scrollTop = debugDiv.scrollHeight;
             }
 
             function clearDebug() {
@@ -321,14 +322,35 @@
             const submitBtn = document.getElementById('submitBtn');
             const adSection = document.getElementById('adSection');
             const staticContainer = document.getElementById('staticAdContainer');
-            const fullscreenBtn = document.getElementById('fullscreenTrigger');
             const msgContainer = document.getElementById('messageContainer');
             const activeWidgetBadge = document.getElementById('activeWidgetBadge');
             const widgetBtns = document.querySelectorAll('.widget-btn');
 
+            // Use delegation for the fullscreen button so cloning/replacing never
+            // leaves us holding a stale reference.
+            adSection.addEventListener('click', async (e) => {
+                if (e.target && e.target.id === 'fullscreenTrigger') {
+                    if (!currentAdController) {
+                        showMessage('error', 'Controller missing, reload ad first');
+                        return;
+                    }
+                    try {
+                        debugLog('User triggered fullscreen showAd()');
+                        await currentAdController.showAd();
+                        debugLog('Fullscreen ad interaction finished');
+                    } catch (err) {
+                        debugLog('Fullscreen showAd error:', err);
+                        if (!noAdsHandled) {
+                            noAdsHandled = true;
+                            showMessage('info', `No fullscreen fill for #${currentWidgetId}`);
+                        }
+                    }
+                }
+            });
+
             // State
             let currentAdController = null;
-            let currentWidgetId = "13510";
+            let currentWidgetId = '13509';
             let noAdsHandled = false;
 
             // ---------- UI Helpers ----------
@@ -345,9 +367,10 @@
                 debugLog('Resetting ad UI & destroying controller');
                 adSection.classList.add('hidden');
                 staticContainer.innerHTML = '';
-                fullscreenBtn.classList.add('hidden');
+                const fullBtn = document.getElementById('fullscreenTrigger');
+                if (fullBtn) fullBtn.classList.add('hidden');
                 if (currentAdController && typeof currentAdController.destroy === 'function') {
-                    try { currentAdController.destroy(); } catch(e) { debugLog('destroy error', e); }
+                    try { currentAdController.destroy(); } catch (e) { debugLog('destroy error', e); }
                 }
                 currentAdController = null;
                 noAdsHandled = false;
@@ -387,7 +410,7 @@
             }
 
             function normalizeWidgetId(id) {
-                return id.toString().replace(/^#/, '').trim();
+                return String(id).replace(/^#/, '').trim();
             }
 
             // ---------- Core ad loader (fixed container convention) ----------
@@ -447,7 +470,7 @@
                     const controller = window.tads.init({
                         widgetId: normalizedId,
                         type: adType,
-                        debug: false,       // set to false for cleaner production, logs are handled by us
+                        debug: false,
                         onClickReward: onClickReward,
                         onShowReward: onShowReward,
                         onAdsNotFound: onAdsNotFound
@@ -459,40 +482,21 @@
                     if (adType === 'static') {
                         debugLog('Calling loadAd() on controller...');
                         await currentAdController.loadAd();
+                        if (noAdsHandled) {
+                            debugLog('No ads found — skipping showAd()');
+                            return;
+                        }
                         debugLog('loadAd() resolved');
                         await currentAdController.showAd();
                         debugLog('showAd() resolved — ad should be displayed');
                         adSection.classList.remove('hidden');
                         showMessage('success', `✅ TGB ad loaded for #${normalizedId}`);
-                    } 
+                    }
                     else if (adType === 'fullscreen') {
-                        // fullscreen: prepare button and UI
                         staticContainer.innerHTML = '<div style="padding: 20px; text-align: center; opacity:0.7;">✨ Fullscreen ad ready — tap button below</div>';
-                        fullscreenBtn.classList.remove('hidden');
+                        const fullBtn = document.getElementById('fullscreenTrigger');
+                        if (fullBtn) fullBtn.classList.remove('hidden');
                         adSection.classList.remove('hidden');
-
-                        // Replace button to avoid duplicate listeners
-                        const newFullBtn = fullscreenBtn.cloneNode(true);
-                        fullscreenBtn.parentNode.replaceChild(newFullBtn, fullscreenBtn);
-                        const updatedFullBtn = document.getElementById('fullscreenTrigger');
-                        
-                        updatedFullBtn.addEventListener('click', async () => {
-                            if (!currentAdController) {
-                                showMessage('error', 'Controller missing, reload ad first');
-                                return;
-                            }
-                            try {
-                                debugLog('User triggered fullscreen showAd()');
-                                await currentAdController.showAd();
-                                debugLog('Fullscreen ad interaction finished');
-                            } catch (err) {
-                                debugLog('Fullscreen showAd error:', err);
-                                if (!noAdsHandled) {
-                                    noAdsHandled = true;
-                                    showMessage('info', `No fullscreen fill for #${normalizedId}`);
-                                }
-                            }
-                        });
                         showMessage('success', `📱 Fullscreen ready for #${normalizedId}`);
                     }
                 } catch (err) {
@@ -513,20 +517,22 @@
                 }
             }
 
-            // ---------- Quick select buttons (matching screenshot #9613, #9614) ----------
+            // ---------- Quick select buttons ----------
             widgetBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     const wid = btn.dataset.widget;
                     const wName = btn.dataset.name;
-                    if (wid) {
-                        widgetIdInput.value = wid;
-                        nameInput.value = wName || '';
-                        if (wid === '13509') descInput.value = 'Blog widget from dashboard #13509- Personal blog (TGB)';
-                        else if (wid === '13510') descInput.value = 'Blog widget from dashboard #13510- Personal blog1 (TGB)';
-                        setActiveWidgetUI(wid);
-                        showMessage('success', `Selected ${wName} (#${wid})`);
-                        resetAdUI();   // clear previous ad preview
+                    if (!wid) return;
+                    widgetIdInput.value = wid;
+                    nameInput.value = wName || '';
+                    if (wid === '13509') {
+                        descInput.value = 'Blog widget from dashboard #13509 - Personal blog (TGB)';
+                    } else if (wid === '13510') {
+                        descInput.value = 'Blog widget from dashboard #13510 - Personal blog1 (TGB)';
                     }
+                    resetAdUI();              // clear old preview FIRST
+                    setActiveWidgetUI(wid);   // then update badge / active state
+                    showMessage('success', `Selected ${wName} (#${wid})`);
                 });
             });
 
@@ -544,26 +550,27 @@
 
                 submitBtn.disabled = true;
                 submitBtn.textContent = '⏳ Loading ad...';
-                await loadAd(widgetRaw, adType, rewardType);
-                submitBtn.disabled = false;
-                submitBtn.textContent = '🚀 Load Ad';
+                try {
+                    await loadAd(widgetRaw, adType, rewardType);
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '🚀 Load Ad';
+                }
             });
 
-            // initial default
-            setActiveWidgetUI('13509);
-            widgetIdInput.value = '13510';
+            // ---------- Initial default state (consistent) ----------
+            setActiveWidgetUI('13509');
+            widgetIdInput.value = '13509';
             nameInput.value = 'Personal blog';
-            descInput.value = 'Blog widget from dashboard #9642— Personal blog (TGB)';
+            descInput.value = 'Blog widget from dashboard #13509 - Personal blog (TGB)';
 
-            // check tads on load
+            // Check tads on load
             window.addEventListener('load', () => {
                 debugLog('Page fully loaded');
-                waitForTads(5000).catch(e => debugLog('tads not ready after load', e.message));
+                waitForTads(8000).catch(e => debugLog('tads not ready after load:', e.message));
             });
         })();
     </script>
 </body>
 </html>
-
-                                                
-                                       
+                                                         
